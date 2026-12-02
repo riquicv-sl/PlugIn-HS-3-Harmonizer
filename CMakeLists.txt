@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(HS3 VERSION 0.1.0)
+project(HS3 VERSION 1.1.0)
 
 # Rutas a JUCE y clap-juce-extensions (cambiar si están en otra carpeta)
 set(JUCE_DIR "C:/Dev/JUCE" CACHE PATH "Carpeta de JUCE")
@@ -23,6 +23,7 @@ juce_add_plugin(HS3
 juce_add_binary_data(HS3Recursos SOURCES
     Recursos/fondo_2x.png
     Recursos/perilla_2x.png
+    Recursos/perilla_chica_2x.png
     Recursos/selector_2x.png
     Recursos/toggle_2x.png
     Recursos/lampara_2x.png
