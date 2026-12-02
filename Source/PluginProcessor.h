@@ -1,9 +1,11 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Parametros.h"
+#include "PitchShifter.h"
 
-// ETAPA 1: parámetros completos; el audio original pasa con su nivel, su mute
-// y la salida. Las voces A y B (pitch shifting) se agregan en la etapa 2.
+// ETAPA 2: señal original (retrasada para quedar alineada) + voces A y B con
+// cambio de tono, mezcla con rampas sin clics, mutes, bypass y latencia
+// reportada al DAW. El VU y el LED de clip se conectan en la etapa 3.
 class HS3Processor : public juce::AudioProcessor
 {
 public:
@@ -38,15 +40,30 @@ public:
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout crearParametros();
-    float gananciaOriginalObjetivo() const;
-    float gananciaSalidaObjetivo() const;
+    float objetivoVoz (std::atomic<float>* nivel, std::atomic<float>* activa, bool esOriginal) const;
+    static double factorIntervalo (std::atomic<float>* intervalo);
+
+    static constexpr int maxCanales = 2;
 
     juce::AudioParameterBool* bypassParam = nullptr;
     std::atomic<float>* pNivelOrig = nullptr;
+    std::atomic<float>* pNivelA = nullptr;
+    std::atomic<float>* pNivelB = nullptr;
     std::atomic<float>* pActivaOrig = nullptr;
+    std::atomic<float>* pActivaA = nullptr;
+    std::atomic<float>* pActivaB = nullptr;
+    std::atomic<float>* pIntervaloA = nullptr;
+    std::atomic<float>* pIntervaloB = nullptr;
     std::atomic<float>* pSalida = nullptr;
 
-    juce::SmoothedValue<float> gOriginal, gSalida;
+    PitchShifter vozA[maxCanales], vozB[maxCanales];
+
+    // Línea de retardo de la señal original, igual a la latencia del pitch shifter
+    std::vector<float> retardo[maxCanales];
+    int posRetardo = 0;
+    int latencia = 0;
+
+    juce::SmoothedValue<float> gOriginal, gVozA, gVozB, gSalida;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HS3Processor)
 };

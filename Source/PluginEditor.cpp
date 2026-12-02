@@ -22,7 +22,7 @@ HS3Editor::HS3Editor (HS3Processor& p)
       procesador (p),
       fondo (ImageCache::getFromMemory (BinaryData::fondo_2x_png, BinaryData::fondo_2x_pngSize)),
       hojaPerilla  (BinaryData::perilla_2x_png,  BinaryData::perilla_2x_pngSize,  101, 10),
-      hojaSelector (BinaryData::selector_2x_png, BinaryData::selector_2x_pngSize, 4, 4),
+      hojaSelector (BinaryData::selector_2x_png, BinaryData::selector_2x_pngSize, hs3::numIntervalos, 5),
       hojaToggle   (BinaryData::toggle_2x_png,   BinaryData::toggle_2x_pngSize,   2, 2),
       hojaLampara  (BinaryData::lampara_2x_png,  BinaryData::lampara_2x_pngSize,  2, 2),
       hojaLed      (BinaryData::led_clip_2x_png, BinaryData::led_clip_2x_pngSize, 2, 2),

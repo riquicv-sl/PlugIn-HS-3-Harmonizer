@@ -19,7 +19,8 @@ namespace ids
 }
 
 // Semitonos de cada posición del selector de intervalo
-inline constexpr int semitonos[] = { -12, -7, 7, 12 };
+inline constexpr int semitonos[] = { -12, -7, -5, -4, -3, 3, 4, 5, 7, 12 };
+inline constexpr int numIntervalos = (int) std::size (semitonos);
 
 // Puntos de la escala impresa: posición de la perilla (0–1) -> dB
 struct PuntoFader { float pos; float db; };
