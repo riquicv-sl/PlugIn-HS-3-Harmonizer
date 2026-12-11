@@ -17,6 +17,7 @@ juce_add_plugin(HS3
     NEEDS_MIDI_OUTPUT FALSE
     FORMATS VST3 Standalone
     PRODUCT_NAME "HS-3 Harmonizer"
+    BUNDLE_ID com.rcvaudio.hs3
     COPY_PLUGIN_AFTER_BUILD FALSE)
 
 # Imágenes de la interfaz, incrustadas dentro del plugin
