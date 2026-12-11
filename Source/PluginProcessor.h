@@ -3,9 +3,9 @@
 #include "Parametros.h"
 #include "PitchShifter.h"
 
-// ETAPA 2: señal original (retrasada para quedar alineada) + voces A y B con
-// cambio de tono, mezcla con rampas sin clics, mutes, bypass y latencia
-// reportada al DAW. El VU y el LED de clip se conectan en la etapa 3.
+// HS-3: señal original (retrasada para quedar alineada) + voces A y B con
+// cambio de tono y afinación fina, mezcla con paneo y rampas sin clics, mutes, bypass, latencia
+// reportada al DAW, medidor VU de salida e indicador de clip.
 class HS3Processor : public juce::AudioProcessor
 {
 public:
@@ -38,10 +38,14 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
 
+    // Medición para la interfaz (se leen desde el hilo gráfico)
+    float getLecturaVU() const { return lecturaVU.load(); }   // 1.0 = 0 VU (−18 dBFS)
+    bool tomarClip() { return hayClip.exchange (false); }
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout crearParametros();
     float objetivoVoz (std::atomic<float>* nivel, std::atomic<float>* activa, bool esOriginal) const;
-    static double factorIntervalo (std::atomic<float>* intervalo);
+    static double factorIntervalo (std::atomic<float>* intervalo, std::atomic<float>* cents);
 
     static constexpr int maxCanales = 2;
 
@@ -55,6 +59,11 @@ private:
     std::atomic<float>* pIntervaloA = nullptr;
     std::atomic<float>* pIntervaloB = nullptr;
     std::atomic<float>* pSalida = nullptr;
+    std::atomic<float>* pPaneoOrig = nullptr;
+    std::atomic<float>* pPaneoA = nullptr;
+    std::atomic<float>* pPaneoB = nullptr;
+    std::atomic<float>* pAfinacionA = nullptr;
+    std::atomic<float>* pAfinacionB = nullptr;
 
     PitchShifter vozA[maxCanales], vozB[maxCanales];
 
@@ -64,6 +73,14 @@ private:
     int latencia = 0;
 
     juce::SmoothedValue<float> gOriginal, gVozA, gVozB, gSalida;
+    juce::SmoothedValue<float> panOrig, panA, panB;
+
+    // Balística VU: segundo orden críticamente amortiguado, 99 % en 300 ms
+    static constexpr double referenciaVU = 0.125893;          // −18 dBFS de pico = 0 VU
+    static constexpr double omegaVU = 6.6384 / 0.3;
+    double vuPosicion = 0.0, vuVelocidad = 0.0, dt = 1.0 / 48000.0;
+    std::atomic<float> lecturaVU { 0.0f };
+    std::atomic<bool> hayClip { false };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HS3Processor)
 };

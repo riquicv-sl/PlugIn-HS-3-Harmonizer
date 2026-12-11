@@ -22,6 +22,7 @@ HS3Editor::HS3Editor (HS3Processor& p)
       procesador (p),
       fondo (ImageCache::getFromMemory (BinaryData::fondo_2x_png, BinaryData::fondo_2x_pngSize)),
       hojaPerilla  (BinaryData::perilla_2x_png,  BinaryData::perilla_2x_pngSize,  101, 10),
+      hojaChica    (BinaryData::perilla_chica_2x_png, BinaryData::perilla_chica_2x_pngSize, 101, 10),
       hojaSelector (BinaryData::selector_2x_png, BinaryData::selector_2x_pngSize, hs3::numIntervalos, 5),
       hojaToggle   (BinaryData::toggle_2x_png,   BinaryData::toggle_2x_pngSize,   2, 2),
       hojaLampara  (BinaryData::lampara_2x_png,  BinaryData::lampara_2x_pngSize,  2, 2),
@@ -31,6 +32,11 @@ HS3Editor::HS3Editor (HS3Processor& p)
       nivelVozA      (hojaPerilla, parametro (p, hs3::ids::nivelVozA)),
       nivelVozB      (hojaPerilla, parametro (p, hs3::ids::nivelVozB)),
       salida         (hojaPerilla, parametro (p, hs3::ids::salida)),
+      paneoOriginal  (hojaChica, parametro (p, hs3::ids::paneoOrig)),
+      afinacionA     (hojaChica, parametro (p, hs3::ids::afinacionA)),
+      paneoA         (hojaChica, parametro (p, hs3::ids::paneoA)),
+      afinacionB     (hojaChica, parametro (p, hs3::ids::afinacionB)),
+      paneoB         (hojaChica, parametro (p, hs3::ids::paneoB)),
       intervaloA     (hojaSelector, parametro (p, hs3::ids::intervaloA)),
       intervaloB     (hojaSelector, parametro (p, hs3::ids::intervaloB)),
       activaOriginal (hojaToggle, parametro (p, hs3::ids::activaOrig), true),
@@ -47,17 +53,20 @@ HS3Editor::HS3Editor (HS3Processor& p)
 
     // Orden de capas: perillas y selectores, toggles, luces y, al final, la aguja del VU
     for (auto* c : std::initializer_list<Component*> { &nivelOriginal, &nivelVozA, &nivelVozB, &salida,
+                                                       &paneoOriginal, &afinacionA, &paneoA, &afinacionB, &paneoB,
                                                        &intervaloA, &intervaloB,
                                                        &activaOriginal, &activaVozA, &activaVozB, &bypass,
                                                        &lampara, &ledClip, &aguja })
         addAndMakeVisible (c);
 
     enlaceLampara.sendInitialUpdate();
-    setSize (960, 384);
+    setSize (960, 480);
+    startTimerHz (60);
 }
 
 HS3Editor::~HS3Editor()
 {
+    stopTimer();
     setLookAndFeel (nullptr);
 }
 
@@ -78,12 +87,31 @@ void HS3Editor::resized()
     intervaloA.setBounds (336, 94, 88, 88);
     intervaloB.setBounds (560, 94, 88, 88);
 
-    activaOriginal.setBounds (120, 316, 72, 72);
-    activaVozA    .setBounds (344, 316, 72, 72);
-    activaVozB    .setBounds (568, 316, 72, 72);
-    bypass        .setBounds (744, 316, 72, 72);
+    paneoOriginal.setBounds (120, 316, 72, 72);
+    afinacionA   .setBounds (294, 316, 72, 72);
+    paneoA       .setBounds (394, 316, 72, 72);
+    afinacionB   .setBounds (518, 316, 72, 72);
+    paneoB       .setBounds (618, 316, 72, 72);
 
-    lampara.setBounds (844, 320, 64, 64);
+    activaOriginal.setBounds (120, 412, 72, 72);
+    activaVozA    .setBounds (344, 412, 72, 72);
+    activaVozB    .setBounds (568, 412, 72, 72);
+    bypass        .setBounds (780, 412, 72, 72);
+
+    lampara.setBounds (784, 320, 64, 64);
     ledClip.setBounds (868, 179, 32, 32);
     aguja  .setBounds (740, 80, 152, 96);
+}
+
+void HS3Editor::timerCallback()
+{
+    // Aguja: la escala va de 0 a 141,3 % de 0 VU (+3 VU) en 101 cuadros
+    const auto lectura = procesador.getLecturaVU();
+    aguja.setCuadro (jlimit (0, 100, roundToInt (lectura * 100.0f / 1.413f)));
+
+    // LED de clip: se mantiene encendido 1 s después del último clip
+    const auto ahora = Time::getMillisecondCounter();
+    if (procesador.tomarClip())
+        clipHasta = ahora + 1000;
+    ledClip.setCuadro (ahora < clipHasta ? 1 : 0);
 }

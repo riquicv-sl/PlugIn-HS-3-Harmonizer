@@ -16,6 +16,11 @@ namespace ids
     inline constexpr const char* activaA       = "activa_voz_a";
     inline constexpr const char* activaB       = "activa_voz_b";
     inline constexpr const char* bypass        = "bypass";
+    inline constexpr const char* paneoOrig     = "paneo_original";
+    inline constexpr const char* paneoA        = "paneo_voz_a";
+    inline constexpr const char* paneoB        = "paneo_voz_b";
+    inline constexpr const char* afinacionA    = "afinacion_voz_a";
+    inline constexpr const char* afinacionB    = "afinacion_voz_b";
 }
 
 // Semitonos de cada posición del selector de intervalo
@@ -82,4 +87,28 @@ inline float textoAPosicion (const juce::String& texto)
     }
     return 1.0f;
 }
+// Paneo (−1 = izquierda, 0 = centro, +1 = derecha) como texto: "L 40", "C", "R 100"
+inline juce::String paneoATexto (float v)
+{
+    const auto n = juce::roundToInt (std::abs (v) * 100.0f);
+    if (n == 0)
+        return "C";
+    return (v < 0.0f ? "L " : "R ") + juce::String (n);
+}
+
+inline float textoAPaneo (const juce::String& texto)
+{
+    const auto t = texto.trim().toUpperCase();
+    const auto n = juce::jlimit (0.0f, 100.0f, t.retainCharacters ("0123456789.").getFloatValue()) / 100.0f;
+    if (t.startsWith ("L"))
+        return -n;
+    if (t.startsWith ("R"))
+        return n;
+    return juce::jlimit (-1.0f, 1.0f, t.getFloatValue() / 100.0f);
+}
+
+// Ley de balance: en el centro ambos canales a 0 dB; al girar, se atenúa el opuesto
+inline float gananciaIzquierda (float p) { return p > 0.0f ? 1.0f - p : 1.0f; }
+inline float gananciaDerecha (float p)   { return p < 0.0f ? 1.0f + p : 1.0f; }
+
 } // namespace hs3
